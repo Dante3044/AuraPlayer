@@ -5,10 +5,12 @@ namespace aura
 Panel::Panel (const juce::String& title) : heading (title)
 {
     addAndMakeVisible (closeButton);
-    closeButton.onClick = [this]
+    // El SafePointer se crea aquí: MSVC no resuelve bien "this" en una lambda anidada
+    const juce::Component::SafePointer<Panel> safe (this);
+    closeButton.onClick = [safe]
     {
         // Diferido: onClose destruye este panel
-        juce::MessageManager::callAsync ([safe = juce::Component::SafePointer<Panel> (this)]
+        juce::MessageManager::callAsync ([safe]
         {
             if (safe != nullptr && safe->onClose)
                 safe->onClose();
