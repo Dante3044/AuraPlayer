@@ -1,0 +1,33 @@
+name: Build AuraPlayer (Windows)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar CMake
+        run: cmake -S . -B build -A x64
+
+      - name: Compilar (Release)
+        run: cmake --build build --config Release --parallel
+
+      - name: Empaquetar
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $exe = Get-ChildItem build -Recurse -Filter AuraPlayer.exe | Select-Object -First 1
+          if (-not $exe) { throw "No se generó AuraPlayer.exe" }
+          Copy-Item $exe.FullName dist/
+          Copy-Item README.md dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AuraPlayer-windows-x64
+          path: dist/
+          if-no-files-found: error
